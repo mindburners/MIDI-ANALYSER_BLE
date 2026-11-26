@@ -59,6 +59,22 @@
       display: block;
       margin: 30px auto;
     }
+    .keep {
+      text-align: left;
+      max-width: 420px;
+      margin: 0 auto 10px;
+      background: #1f1508;
+      border: 1px solid #5a3c10;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #e8c98a;
+      font-size: 0.92em;
+    }
+    .docs a {
+      color: #ffcc00;
+      text-decoration: none;
+      margin: 0 10px;
+    }
     .browser-note {
       margin-top: 40px;
       font-size: 0.9em;
@@ -70,6 +86,7 @@
   <img class="logo" src="logo.png" alt="Logo">
 
   <h1>MIDI-ANALYSER-BLE</h1>
+  <p class="sub" style="margin-top:-8px;font-size:0.95em">MIDI analyser and clock meter</p>
   <p class="sub">Firmware Installer — <strong id="version-display">Loading...</strong></p>
 
   <ol>
@@ -86,40 +103,82 @@
   <div class="changelog">
     <h3>What's New</h3>
     <ul id="changelog-list">
-      <!-- Update this list when you release new versions -->
-      <li><strong>4</strong> - What's new
-- **MIDI - moe accurate lower BPM measurement    
-- **MIDI Health:** error counters, bus load and LINK LOST cable alarm
-- **Programs:** last bank and program on all 16 channels
-- **Groove Meter:** timing and swing of notes against the clock
-- Plus: channel filter, SysEx device ID, auto-dim, CSV export
-
-**Fixes:** messages arriving mid-SysEx are no longer lost; larger input buffer for busy streams.
-
-*Settings reset once after upgrading.*</li>
-      <li><strong>3.8</strong> - improved HEX view scroll and pause operations</li>
+      <!-- Filled in automatically from changelog.txt -->
     </ul>
   </div>
 
   <p class="browser-note">
     Best used in Chrome / Edge<br>
-    <small>Version is automatically loaded from manifest.json</small>
+    <small>Version and What's New are loaded automatically from changelog.txt</small>
   </p>
 
   <script>
-    async function loadVersion() {
+    // Everything version-related comes from changelog.txt (newest line first: "1.4 - notes").
+    // The installer manifest is built here too, so manifest.json never needs editing.
+    async function setup() {
+      const verEl  = document.getElementById('version-display');
+      const listEl = document.getElementById('changelog-list');
+      const btn    = document.querySelector('esp-web-install-button');
       try {
-        const ts = Date.now();
-        const res = await fetch(`manifest.json?ts=${ts}`);
-        const data = await res.json();
-        
-        const ver = data.version || "Latest";
-        document.getElementById('version-display').textContent = `Version ${ver}`;
+        const res  = await fetch(`changelog.txt?ts=${Date.now()}`);
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length);
+        listEl.innerHTML = '';
+        let latest = null;
+        for (const line of lines) {
+          const m = line.match(/^v?([0-9][0-9A-Za-z.]*)\s*[-–:]\s*(.*)$/);
+          const li = document.createElement('li');
+          if (m) {
+            if (!latest) latest = m[1];
+            const b = document.createElement('strong'); b.textContent = m[1];
+            li.appendChild(b); li.appendChild(document.createTextNode(' - ' + m[2]));
+          } else {
+            li.textContent = line;
+          }
+          listEl.appendChild(li);
+        }
+        verEl.textContent = latest ? `Version ${latest}` : 'Latest Version';
+        if (latest) {
+          const base = new URL('./', location.href).href;
+          const manifest = {
+            name: document.title,
+            version: latest,
+            new_install_prompt_erase: false,
+            builds: [{
+              chipFamily: 'ESP32',
+              parts: [
+                { path: base + 'bootloader.bin', offset: 4096 },
+                { path: base + 'partitions.bin', offset: 32768 },
+                { path: base + 'firmware.bin',   offset: 65536 }
+              ]
+            }]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+          btn.setAttribute('manifest', URL.createObjectURL(blob));
+        }
       } catch (err) {
-        document.getElementById('version-display').textContent = "Latest Version";
+        verEl.textContent = 'Latest Version';        // falls back to manifest.json
       }
     }
-    window.addEventListener('load', loadVersion);
+    window.addEventListener('load', setup);
+  </script>
+  <!-- Visit and install counter (GoatCounter: no cookies, no personal data) -->
+  <script data-goatcounter="https://mindburner.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  <script>
+    // Counts one "installed" event when the web installer finishes flashing
+    (function () {
+      var PRODUCT = 'MIDI-ANALYSER-BLE', counted = false;
+      setInterval(function () {
+        var d = document.querySelector('ewt-install-dialog');
+        if (!d) { counted = false; return; }
+        var s = d._installState;
+        if (s && s.state === 'finished' && !counted && window.goatcounter && goatcounter.count) {
+          counted = true;
+          goatcounter.count({ path: 'install-' + PRODUCT, title: PRODUCT + ' firmware installed', event: true });
+        }
+      }, 500);
+    })();
   </script>
 </body>
 </html>

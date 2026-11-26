@@ -1,0 +1,8 @@
+4 - More accurate and steadier BPM measurement, including lower tempos
+MIDI Health: error counters, bus load and LINK LOST cable alarm
+Programs: last bank and program on all 16 channels
+Groove Meter: timing and swing of notes against the clock
+Plus: channel filter, SysEx device ID, auto-dim, CSV export
+Fixes: messages arriving mid-SysEx are no longer lost; larger input buffer for busy streams
+Settings reset once after upgrading from 3.8
+3.8 - Improved HEX view scroll and pause operations
